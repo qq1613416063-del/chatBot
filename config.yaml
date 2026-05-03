@@ -1,0 +1,89 @@
+ai:
+  api_key: sk-or-v1-xxx
+  enabled: true
+  http_referer: https://zj666.fun
+  max_tokens: 1000
+  model: minimax/minimax-m2.5:free
+  provider: openrouter
+  system_prompt: 你是一位优秀的写作助手，擅长文案撰写、文章润色、创意写作。语言优美，富有创造力。
+  temperature: 0.7
+feishu:
+  app_id: cli_xxx
+  app_secret: xxx
+  bot_name: aibot
+  enabled: true
+  encrypt_key: ''
+  listen_host: 0.0.0.0
+  listen_port: 8081
+  verification_token: ''
+github:
+  allowed_domains:
+  - github.com
+  - gitlab.com
+  default_branch: main
+  timeout: 300
+logging:
+  backup_count: 5
+  file: /www/logs/bot.log
+  level: INFO
+  max_size: 10M
+nginx:
+  config_dir: /etc/nginx/conf.d
+  reload_cmd: nginx -s reload
+  template_dir: /www/wechat-deploy/templates
+pm2:
+  apps_dir: /www/projects
+  max_restarts: 10
+  memory_limit: 512M
+qq:
+  access_token: ''
+  bot_qq: '123456789'
+  enabled: false
+  go_cqhttp_path: ./go-cqhttp
+  ws_host: 0.0.0.0
+  ws_port: 8080
+dingtalk:
+  enabled: false
+  bot_name: dingtalk-bot
+  listen_host: 0.0.0.0
+  listen_port: 8082
+  callback_path: /dingtalk/callback
+  client_id: ''
+  client_secret: ''
+  app_key: ''
+  app_secret: ''
+  token: ''
+  secret: ''
+  robot_code: ''
+risk_levels:
+  high:
+  - delete_project
+  low:
+  - status_project
+  medium:
+  - deploy_project
+  - update_project
+  - restart_project
+security:
+  allowed_actions:
+  - deploy_project
+  - update_project
+  - restart_project
+  - status_project
+  - delete_project
+  forbidden_patterns:
+  - ^rm -rf /$
+  - '^sudo '
+  - ^shutdown
+  - ^reboot
+  - '^dd '
+  - ^mkfs
+  max_confirm_wait_seconds: 300
+  project_name_pattern: ^[a-zA-Z0-9][a-zA-Z0-9-_]{0,30}[a-zA-Z0-9]$|^[a-zA-Z0-9]$
+server:
+  base_dir: /www/projects
+  domain_suffix: example.com
+  logs_dir: /www/logs
+  max_projects: 100
+  port_start: 3001
+  scripts_dir: /www/scripts

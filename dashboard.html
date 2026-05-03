@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人控制台</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg-start: #667eea;
+            --bg-end: #764ba2;
+            --surface: rgba(255, 255, 255, 0.95);
+            --surface-strong: #ffffff;
+            --surface-muted: #f7f8fc;
+            --border: #e4e8f3;
+            --text-primary: #1f2a44;
+            --text-secondary: #667085;
+            --text-muted: #8b95a7;
+            --accent-start: #5b6cff;
+            --accent-end: #7c4dff;
+            --accent-soft: rgba(91, 108, 255, 0.12);
+            --success-bg: #ecfdf3;
+            --success-text: #027a48;
+            --danger-bg: #fef3f2;
+            --danger-text: #b42318;
+            --warning-bg: #fff7ed;
+            --warning-text: #c2410c;
+            --shadow-lg: 0 22px 56px rgba(31, 42, 68, 0.16);
+            --shadow-md: 0 12px 32px rgba(31, 42, 68, 0.12);
+            --shadow-sm: 0 4px 18px rgba(31, 42, 68, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(255,255,255,0.22), transparent 32%),
+                linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            padding: 18px;
+        }
+
+        .header, .env-banner, .workspace {
+            max-width: 1200px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .header {
+            margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            padding: 18px 22px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .header-title h1 { font-size: 24px; margin-bottom: 4px; }
+        .header-subtitle { font-size: 13px; color: var(--text-secondary); }
+        .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 10px 16px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+        .btn:disabled { cursor: not-allowed; opacity: 0.65; box-shadow: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent-start) 0%, var(--accent-end) 100%); color: white; }
+        .btn-secondary { background: rgba(255,255,255,0.92); color: var(--text-primary); border-color: var(--border); }
+        .btn-warning { background: linear-gradient(135deg, #ff9a62 0%, #ff6b6b 100%); color: white; }
+        .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+        .btn-chip { padding: 8px 10px; border-radius: 10px; font-size: 12px; }
+
+        .env-banner {
+            display: none;
+            margin-bottom: 14px;
+            background: rgba(255, 248, 230, 0.94);
+            color: #8a6d3b;
+            text-align: center;
+            padding: 12px 20px;
+            font-size: 13px;
+            border: 1px solid #f0e0b2;
+            border-radius: 14px;
+            line-height: 1.6;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.8fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel, .chat-shell {
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(255,255,255,0.36);
+            overflow: hidden;
+        }
+
+        .panel-body { padding: 22px; }
+        .section-card {
+            background: var(--surface-strong);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 16px;
+        }
+        .section-card:last-child { margin-bottom: 0; }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+        .section-header h2, .section-header h3 { font-size: 17px; }
+        .section-header p { font-size: 12px; color: var(--text-secondary); }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .status-card {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            background: white;
+        }
+        .status-card h4 { font-size: 15px; margin-bottom: 10px; }
+        .status-meta { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .badge.success { background: var(--success-bg); color: var(--success-text); }
+        .badge.danger { background: var(--danger-bg); color: var(--danger-text); }
+        .badge.warning { background: var(--warning-bg); color: var(--warning-text); }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+        .config-item label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .config-item input,
+        .config-item select,
+        .config-item textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            background: white;
+            color: var(--text-primary);
+        }
+        .config-item textarea { min-height: 96px; resize: vertical; font-family: inherit; }
+        .config-item input:focus,
+        .config-item select:focus,
+        .config-item textarea:focus,
+        .input-area textarea:focus {
+            outline: none;
+            border-color: var(--accent-start);
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+        .config-help { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--surface-muted);
+            border-radius: 14px;
+            margin-bottom: 14px;
+        }
+        .switch-row strong { font-size: 14px; }
+        .switch-row span { font-size: 12px; color: var(--text-secondary); }
+
+        .toggle {
+            position: relative;
+            width: 52px;
+            height: 30px;
+            appearance: none;
+            background: #d0d5dd;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .toggle:checked { background: linear-gradient(135deg, var(--accent-start), var(--accent-end)); }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            top: 3px;
+            left: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .toggle:checked::after { left: 25px; }
+
+        .role-preset { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .role-preset button {
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .role-preset button.active {
+            background: linear-gradient(135deg, var(--accent-start) 0%, var(--accent-end) 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .model-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .model-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            background: white;
+            box-shadow: var(--shadow-sm);
+        }
+        .model-card.active {
+            border-color: var(--accent-start);
+            background: linear-gradient(180deg, rgba(91,108,255,0.08) 0%, rgba(255,255,255,1) 100%);
+        }
+        .model-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .model-card-title { font-size: 14px; font-weight: 700; word-break: break-word; }
+        .model-provider {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: var(--surface-muted);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .model-card-id { font-size: 12px; color: var(--text-secondary); word-break: break-all; min-height: 36px; }
+        .model-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+        .model-card-actions .btn-chip { flex: 1; }
+        .empty-models {
+            border: 1px dashed var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+            color: var(--text-secondary);
+            background: rgba(255,255,255,0.72);
+            margin-bottom: 14px;
+        }
+
+        .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .chat-shell { display: flex; flex-direction: column; min-height: 780px; }
+        .chat-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,0.92);
+        }
+        .chat-header h2 { font-size: 18px; margin-bottom: 4px; }
+        .chat-header p { font-size: 12px; color: var(--text-secondary); }
+        .messages {
+            flex: 1;
+            padding: 22px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(247,248,252,0.8) 100%);
+        }
+        .message {
+            max-width: 82%;
+            padding: 14px 16px;
+            border-radius: 18px;
+            line-height: 1.65;
+            word-wrap: break-word;
+            box-shadow: var(--shadow-sm);
+        }
+        .message.user {
+            background: linear-gradient(135deg, var(--accent-start) 0%, var(--accent-end) 100%);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+        }
+        .message.assistant {
+            background: white;
+            color: var(--text-primary);
+            align-self: flex-start;
+            border: 1px solid rgba(228, 232, 243, 0.9);
+            border-bottom-left-radius: 6px;
+        }
+        .message.system {
+            background: var(--warning-bg);
+            color: var(--warning-text);
+            align-self: center;
+            max-width: 95%;
+            font-size: 13px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            box-shadow: none;
+        }
+        .empty-state { text-align: center; padding: 80px 24px; color: var(--text-muted); }
+        .empty-state h2 { font-size: 28px; margin-bottom: 12px; color: var(--text-primary); }
+        .input-area {
+            padding: 18px 22px 22px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            background: rgba(255,255,255,0.92);
+            align-items: flex-end;
+        }
+        .input-area textarea {
+            flex: 1;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-size: 14px;
+            resize: none;
+            font-family: inherit;
+            min-height: 56px;
+            max-height: 160px;
+            background: white;
+            color: var(--text-primary);
+        }
+        .send-btn { min-width: 92px; height: 56px; }
+
+        .typing-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #666;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        @media (max-width: 1024px) {
+            .workspace { grid-template-columns: 1fr; }
+            .chat-shell { min-height: 620px; }
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 10px; }
+            .header { padding: 16px; border-radius: 18px; flex-direction: column; align-items: stretch; }
+            .header-actions, .toolbar-actions, .input-area, .model-card-actions { flex-direction: column; }
+            .btn, .send-btn, .btn-chip { width: 100%; }
+            .message { max-width: 100%; }
+            .config-grid, .status-grid, .model-list { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-title">
+            <h1>机器人统一控制台</h1>
+            <div class="header-subtitle">集中管理 AI、飞书、QQ、钉钉配置，并直接进行状态检查与主进程重启。</div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="refreshStatus()">刷新状态</button>
+            <button class="btn btn-warning" id="restart-main-btn" onclick="restartMainProcess()">重启主进程</button>
+            <button class="btn btn-primary" onclick="saveDashboardConfig()">保存全部配置</button>
+        </div>
+    </div>
+
+    <div class="env-banner" id="env-banner" role="status" aria-live="polite"></div>
+
+    <div class="workspace">
+        <div class="panel">
+            <div class="panel-body">
+                <div class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h2>运行状态</h2>
+                            <p>查看主进程与三端平台的启用情况、监听地址和当前状态。</p>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button class="btn btn-secondary" onclick="testPlatform('feishu')">测试飞书</button>
+                            <button class="btn btn-secondary" onclick="testPlatform('qq')">测试 QQ</button>
+                            <button class="btn btn-secondary" onclick="testPlatform('dingtalk')">测试钉钉</button>
+                        </div>
+                    </div>
+                    <div class="status-grid" id="status-grid"></div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h3>AI 配置</h3>
+                            <p>支持自定义模型列表、一键切换、Prompt 预设和即时聊天测试。</p>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button class="btn btn-secondary" onclick="addCurrentModel()">加入模型列表</button>
+                            <button class="btn btn-secondary" onclick="testChatConfig()">测试 AI</button>
+                        </div>
+                    </div>
+
+                    <div class="role-preset">
+                        <button onclick="setRole('assistant')">通用助手</button>
+                        <button onclick="setRole('coder')">编程专家</button>
+                        <button onclick="setRole('writer')">写作助手</button>
+                        <button onclick="setRole('teacher')">教学老师</button>
+                        <button onclick="setRole('custom')">自定义角色</button>
+                    </div>
+
+                    <div class="model-list" id="model-list"></div>
+
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>启用 AI</label>
+                            <div class="switch-row">
+                                <div>
+                                    <strong>AI 能力开关</strong>
+                                    <span>关闭后仅保留平台接收能力，不再调用模型。</span>
+                                </div>
+                                <input class="toggle" type="checkbox" id="ai-enabled">
+                            </div>
+                        </div>
+                        <div class="config-item">
+                            <label>Provider</label>
+                            <select id="config-provider">
+                                <option value="openrouter">OpenRouter</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="anthropic">Anthropic</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>模型显示名</label>
+                            <input type="text" id="config-model-label" placeholder="例如 Claude Sonnet / Llama 免费版">
+                        </div>
+                        <div class="config-item" style="grid-column: 1/-1;">
+                            <label>模型 ID</label>
+                            <input type="text" id="config-model" list="model-presets" placeholder="例如 minimax/minimax-m2.5:free">
+                            <datalist id="model-presets">
+                                <option value="meta-llama/llama-3.3-70b-instruct:free"></option>
+                                <option value="minimax/minimax-m2.5:free"></option>
+                                <option value="qwen/qwen-3.5-32b-instruct:free"></option>
+                                <option value="openai/gpt-4o-mini"></option>
+                                <option value="gpt-4o-mini"></option>
+                                <option value="gpt-3.5-turbo"></option>
+                                <option value="claude-3-haiku"></option>
+                                <option value="anthropic/claude-3.5-sonnet"></option>
+                            </datalist>
+                        </div>
+                        <div class="config-item" style="grid-column: 1/-1;">
+                            <label>API Key</label>
+                            <input type="password" id="config-apikey" placeholder="留空则保留服务端已有密钥">
+                            <div class="config-help">保存时若留空，后端不会覆盖现有密钥。</div>
+                        </div>
+                        <div class="config-item">
+                            <label>HTTP Referer</label>
+                            <input type="text" id="config-http-referer" placeholder="https://example.com">
+                        </div>
+                        <div class="config-item">
+                            <label>Temperature</label>
+                            <input type="number" id="config-temperature" step="0.1" min="0" max="2">
+                        </div>
+                        <div class="config-item">
+                            <label>Max Tokens</label>
+                            <input type="number" id="config-max-tokens" min="1" step="1">
+                        </div>
+                        <div class="config-item" style="grid-column: 1/-1;">
+                            <label>System Prompt</label>
+                            <textarea id="config-prompt" placeholder="你是一个..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h3>飞书配置</h3>
+                            <p>当前 Dashboard 由飞书侧 HTTP 服务承载。</p>
+                        </div>
+                    </div>
+                    <div class="switch-row">
+                        <div>
+                            <strong>启用飞书机器人</strong>
+                            <span>控制飞书消息回调与控制台服务监听。</span>
+                        </div>
+                        <input class="toggle" type="checkbox" id="feishu-enabled">
+                    </div>
+                    <div class="config-grid">
+                        <div class="config-item"><label>Bot Name</label><input type="text" id="feishu-bot-name"></div>
+                        <div class="config-item"><label>App ID</label><input type="text" id="feishu-app-id"></div>
+                        <div class="config-item"><label>App Secret</label><input type="password" id="feishu-app-secret" placeholder="留空则保留服务端已有密钥"></div>
+                        <div class="config-item"><label>Verification Token</label><input type="password" id="feishu-verification-token" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>Encrypt Key</label><input type="password" id="feishu-encrypt-key" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>Listen Host</label><input type="text" id="feishu-listen-host"></div>
+                        <div class="config-item"><label>Listen Port</label><input type="number" id="feishu-listen-port"></div>
+                        <div class="config-item"><label>URL Prefix</label><input type="text" id="feishu-url-prefix" placeholder="例如 /feishu"></div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h3>QQ 配置</h3>
+                            <p>适用于 go-cqhttp / OneBot 11 接入。</p>
+                        </div>
+                    </div>
+                    <div class="switch-row">
+                        <div>
+                            <strong>启用 QQ 机器人</strong>
+                            <span>启用后监听 OneBot WebSocket 与 HTTP 接口。</span>
+                        </div>
+                        <input class="toggle" type="checkbox" id="qq-enabled">
+                    </div>
+                    <div class="config-grid">
+                        <div class="config-item"><label>Bot QQ</label><input type="text" id="qq-bot-qq"></div>
+                        <div class="config-item"><label>Access Token</label><input type="password" id="qq-access-token" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>WS Host</label><input type="text" id="qq-ws-host"></div>
+                        <div class="config-item"><label>WS Port</label><input type="number" id="qq-ws-port"></div>
+                        <div class="config-item" style="grid-column: 1/-1;"><label>go-cqhttp Path</label><input type="text" id="qq-go-cqhttp-path"></div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <div>
+                            <h3>钉钉配置</h3>
+                            <p>已预留企业内部应用机器人所需字段与回调监听配置。</p>
+                        </div>
+                    </div>
+                    <div class="switch-row">
+                        <div>
+                            <strong>启用钉钉机器人</strong>
+                            <span>保存配置后需重启主进程生效。</span>
+                        </div>
+                        <input class="toggle" type="checkbox" id="dingtalk-enabled">
+                    </div>
+                    <div class="config-grid">
+                        <div class="config-item"><label>Bot Name</label><input type="text" id="dingtalk-bot-name"></div>
+                        <div class="config-item"><label>Client ID</label><input type="text" id="dingtalk-client-id"></div>
+                        <div class="config-item"><label>Client Secret</label><input type="password" id="dingtalk-client-secret" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>App Key</label><input type="text" id="dingtalk-app-key"></div>
+                        <div class="config-item"><label>App Secret</label><input type="password" id="dingtalk-app-secret" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>Robot Code</label><input type="text" id="dingtalk-robot-code"></div>
+                        <div class="config-item"><label>Token</label><input type="password" id="dingtalk-token" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>Secret</label><input type="password" id="dingtalk-secret" placeholder="留空则保留服务端已有值"></div>
+                        <div class="config-item"><label>Listen Host</label><input type="text" id="dingtalk-listen-host"></div>
+                        <div class="config-item"><label>Listen Port</label><input type="number" id="dingtalk-listen-port"></div>
+                        <div class="config-item" style="grid-column: 1/-1;"><label>Callback Path</label><input type="text" id="dingtalk-callback-path" placeholder="例如 /dingtalk/callback"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-shell">
+            <div class="chat-header">
+                <h2>聊天测试</h2>
+                <p>使用当前 AI 配置即时验证模型是否可用。</p>
+            </div>
+            <div class="messages" id="messages">
+                <div class="empty-state">
+                    <h2>欢迎</h2>
+                    <p>保存配置后，可以直接在右侧验证聊天效果。</p>
+                </div>
+            </div>
+            <div class="input-area">
+                <textarea id="message-input" placeholder="输入消息..." onkeydown="handleKeydown(event)"></textarea>
+                <button class="btn btn-primary send-btn" onclick="sendMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const __DASH_FILE_API_ROOT = (function () {
+            try {
+                return (localStorage.getItem('feishuDashboardApi') || 'http://127.0.0.1:8081').replace(/\/$/, '');
+            } catch (e) {
+                return 'http://127.0.0.1:8081';
+            }
+        })();
+
+        const __DASH_PATH_PREFIX = (function () {
+            if (location.protocol === 'file:') return '';
+            const path = location.pathname.replace(/\/dashboard\/?$/i, '');
+            if (!path || path === '/') return '';
+            return path.endsWith('/') ? path.slice(0, -1) : path;
+        })();
+
+        function apiUrl(subpath) {
+            const p = subpath.startsWith('/') ? subpath : '/' + subpath;
+            if (location.protocol === 'file:') return __DASH_FILE_API_ROOT + p;
+            return __DASH_PATH_PREFIX + p;
+        }
+
+        const rolePresets = {
+            assistant: '你是一个有帮助的AI助手，友好、专业、乐于助人。',
+            coder: '你是一位资深的编程专家，精通多种编程语言，擅长代码优化和问题解决。回答要简洁准确，给出代码示例时要完整可运行。',
+            writer: '你是一位优秀的写作助手，擅长文案撰写、文章润色、创意写作。语言优美，富有创造力。',
+            teacher: '你是一位耐心的老师，擅长用简单易懂的方式解释复杂概念，善于引导学习，回答要有条理。'
+        };
+
+        let messages = [];
+        let isLoading = false;
+        let savedModels = [];
+        let activeModelKey = '';
+        let isRestartingMain = false;
+        let platformStatus = {};
+        let dashboardConfig = {};
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeModelItem(item) {
+            if (!item || typeof item !== 'object') return null;
+            const provider = String(item.provider || 'openrouter').trim().toLowerCase() || 'openrouter';
+            const id = String(item.id || item.model || '').trim();
+            const label = String(item.label || '').trim();
+            if (!id) return null;
+            return { provider, id, label };
+        }
+
+        function getActiveModelKey(provider, model) {
+            return `${String(provider || 'openrouter').trim().toLowerCase()}::${String(model || '').trim()}`;
+        }
+
+        function getCurrentModelPayload() {
+            return normalizeModelItem({
+                provider: document.getElementById('config-provider').value,
+                id: document.getElementById('config-model').value.trim(),
+                label: document.getElementById('config-model-label').value.trim()
+            });
+        }
+
+        function updateActiveModelState() {
+            const current = getCurrentModelPayload();
+            activeModelKey = current ? getActiveModelKey(current.provider, current.id) : '';
+            renderModelList();
+        }
+
+        function fillModelForm(model) {
+            const normalized = normalizeModelItem(model);
+            if (!normalized) return;
+            document.getElementById('config-provider').value = normalized.provider;
+            document.getElementById('config-model').value = normalized.id;
+            document.getElementById('config-model-label').value = normalized.label || '';
+            activeModelKey = getActiveModelKey(normalized.provider, normalized.id);
+            renderModelList();
+        }
+
+        function renderModelList() {
+            const container = document.getElementById('model-list');
+            if (!savedModels.length) {
+                container.innerHTML = '<div class="empty-models">暂无已保存模型，请先填写当前模型后点击“加入模型列表”。</div>';
+                return;
+            }
+            container.innerHTML = savedModels.map((model, index) => {
+                const isActive = getActiveModelKey(model.provider, model.id) === activeModelKey;
+                return `
+                    <div class="model-card${isActive ? ' active' : ''}">
+                        <div class="model-card-header">
+                            <div class="model-card-title">${escapeHtml(model.label || model.id)}</div>
+                            <span class="model-provider">${escapeHtml(model.provider)}</span>
+                        </div>
+                        <div class="model-card-id">${escapeHtml(model.id)}</div>
+                        <div class="model-card-actions">
+                            <button class="btn btn-secondary btn-chip" onclick="switchModel(${index})">切换</button>
+                            <button class="btn btn-ghost btn-chip" onclick="removeModel(${index})">删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function ensureCurrentModelInList() {
+            const current = getCurrentModelPayload();
+            if (!current || !current.id) return;
+            const key = getActiveModelKey(current.provider, current.id);
+            const existingIndex = savedModels.findIndex(item => getActiveModelKey(item.provider, item.id) === key);
+            if (existingIndex >= 0) {
+                savedModels[existingIndex] = { ...savedModels[existingIndex], label: current.label || savedModels[existingIndex].label || '' };
+            } else {
+                savedModels.unshift(current);
+            }
+            activeModelKey = key;
+        }
+
+        function addCurrentModel() {
+            const current = getCurrentModelPayload();
+            if (!current || !current.id) {
+                addSystemMessage('请先填写有效的模型 ID。');
+                return;
+            }
+            const key = getActiveModelKey(current.provider, current.id);
+            const existingIndex = savedModels.findIndex(item => getActiveModelKey(item.provider, item.id) === key);
+            if (existingIndex >= 0) {
+                savedModels[existingIndex] = current;
+                addSystemMessage('模型已更新。');
+            } else {
+                savedModels.unshift(current);
+                addSystemMessage('模型已加入列表。');
+            }
+            activeModelKey = key;
+            renderModelList();
+        }
+
+        function switchModel(index) {
+            const model = savedModels[index];
+            if (!model) return;
+            fillModelForm(model);
+            addSystemMessage(`已切换到模型：${model.label || model.id}`);
+        }
+
+        function removeModel(index) {
+            const model = savedModels[index];
+            if (!model) return;
+            savedModels.splice(index, 1);
+            updateActiveModelState();
+            addSystemMessage(`已移除模型：${model.label || model.id}`);
+        }
+
+        function setRole(role) {
+            document.querySelectorAll('.role-preset button').forEach(btn => btn.classList.remove('active'));
+            const selectedBtn = document.querySelector(`.role-preset button[onclick="setRole('${role}')"]`);
+            if (selectedBtn) selectedBtn.classList.add('active');
+            if (role !== 'custom' && rolePresets[role]) {
+                document.getElementById('config-prompt').value = rolePresets[role];
+            }
+        }
+
+        function refreshEnvBanner() {
+            const el = document.getElementById('env-banner');
+            const host = location.hostname;
+            const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+            const env = String((dashboardConfig.environment || '')).toLowerCase();
+            const parts = [];
+            if (isLocalHost) parts.push('当前为本地访问模式');
+            if (env === 'development') parts.push('配置环境为 development');
+            if (!parts.length) {
+                el.style.display = 'none';
+                el.textContent = '';
+                return;
+            }
+            el.textContent = parts.join('；') + '。';
+            el.style.display = 'block';
+        }
+
+        function setStatusBadge(enabled, running) {
+            if (!enabled) return '<span class="badge warning">未启用</span>';
+            if (running) return '<span class="badge success">运行中</span>';
+            return '<span class="badge danger">未运行</span>';
+        }
+
+        function renderStatusCards() {
+            const container = document.getElementById('status-grid');
+            const process = platformStatus.process || {};
+            const platforms = platformStatus.platforms || {};
+            const cards = [
+                {
+                    title: '主进程',
+                    badge: process.running ? '<span class="badge success">在线</span>' : '<span class="badge danger">离线</span>',
+                    lines: [
+                        `进程名：${escapeHtml(process.process_name || 'wechat-bot')}`,
+                        `状态：${escapeHtml(process.status || 'offline')}`,
+                        `CPU：${escapeHtml(process.cpu || '-')}`,
+                        `内存：${escapeHtml(process.memory || '-')}`,
+                        `运行时长：${escapeHtml(process.uptime || '-')}`
+                    ]
+                },
+                {
+                    title: '飞书',
+                    badge: setStatusBadge(platforms.feishu?.enabled, platforms.feishu?.running),
+                    lines: [
+                        `监听：${escapeHtml(platforms.feishu?.listen || '-')}`,
+                        `路径：${escapeHtml(platforms.feishu?.path || '-')}`,
+                        `名称：${escapeHtml(platforms.feishu?.bot_name || '-')}`
+                    ]
+                },
+                {
+                    title: 'QQ',
+                    badge: setStatusBadge(platforms.qq?.enabled, platforms.qq?.running),
+                    lines: [
+                        `监听：${escapeHtml(platforms.qq?.listen || '-')}`,
+                        `QQ：${escapeHtml(platforms.qq?.bot_name || '-')}`,
+                        '协议：OneBot 11'
+                    ]
+                },
+                {
+                    title: '钉钉',
+                    badge: setStatusBadge(platforms.dingtalk?.enabled, platforms.dingtalk?.running),
+                    lines: [
+                        `监听：${escapeHtml(platforms.dingtalk?.listen || '-')}`,
+                        `回调：${escapeHtml(platforms.dingtalk?.path || '-')}`,
+                        `名称：${escapeHtml(platforms.dingtalk?.bot_name || '-')}`
+                    ]
+                }
+            ];
+            container.innerHTML = cards.map(card => `
+                <div class="status-card">
+                    <div class="section-header" style="margin-bottom:10px;">
+                        <h4>${card.title}</h4>
+                        ${card.badge}
+                    </div>
+                    <div class="status-meta">${card.lines.map(line => `<div>${line}</div>`).join('')}</div>
+                </div>
+            `).join('');
+        }
+
+        function hydrateConfig(config) {
+            dashboardConfig = config || {};
+            const ai = dashboardConfig.ai || {};
+            const feishu = dashboardConfig.feishu || {};
+            const qq = dashboardConfig.qq || {};
+            const dingtalk = dashboardConfig.dingtalk || {};
+
+            document.getElementById('ai-enabled').checked = !!ai.enabled;
+            document.getElementById('config-provider').value = ai.provider || 'openrouter';
+            document.getElementById('config-model').value = ai.model || '';
+            document.getElementById('config-model-label').value = '';
+            document.getElementById('config-apikey').value = ai.api_key || '';
+            document.getElementById('config-http-referer').value = ai.http_referer || '';
+            document.getElementById('config-temperature').value = ai.temperature ?? 0.7;
+            document.getElementById('config-max-tokens').value = ai.max_tokens ?? 1000;
+            document.getElementById('config-prompt').value = ai.system_prompt || rolePresets.assistant;
+
+            savedModels = Array.isArray(ai.models) ? ai.models.map(normalizeModelItem).filter(Boolean) : [];
+            ensureCurrentModelInList();
+            const currentKey = getActiveModelKey(document.getElementById('config-provider').value, document.getElementById('config-model').value);
+            const currentModel = savedModels.find(item => getActiveModelKey(item.provider, item.id) === currentKey);
+            if (currentModel) document.getElementById('config-model-label').value = currentModel.label || '';
+            activeModelKey = currentKey;
+            renderModelList();
+
+            document.getElementById('feishu-enabled').checked = !!feishu.enabled;
+            document.getElementById('feishu-bot-name').value = feishu.bot_name || '';
+            document.getElementById('feishu-app-id').value = feishu.app_id || '';
+            document.getElementById('feishu-app-secret').value = feishu.app_secret || '';
+            document.getElementById('feishu-verification-token').value = feishu.verification_token || '';
+            document.getElementById('feishu-encrypt-key').value = feishu.encrypt_key || '';
+            document.getElementById('feishu-listen-host').value = feishu.listen_host || '0.0.0.0';
+            document.getElementById('feishu-listen-port').value = feishu.listen_port ?? 8081;
+            document.getElementById('feishu-url-prefix').value = feishu.url_prefix || '';
+
+            document.getElementById('qq-enabled').checked = !!qq.enabled;
+            document.getElementById('qq-bot-qq').value = qq.bot_qq || '';
+            document.getElementById('qq-access-token').value = qq.access_token || '';
+            document.getElementById('qq-ws-host').value = qq.ws_host || '127.0.0.1';
+            document.getElementById('qq-ws-port').value = qq.ws_port ?? 8080;
+            document.getElementById('qq-go-cqhttp-path').value = qq.go_cqhttp_path || './go-cqhttp';
+
+            document.getElementById('dingtalk-enabled').checked = !!dingtalk.enabled;
+            document.getElementById('dingtalk-bot-name').value = dingtalk.bot_name || '';
+            document.getElementById('dingtalk-client-id').value = dingtalk.client_id || '';
+            document.getElementById('dingtalk-client-secret').value = dingtalk.client_secret || '';
+            document.getElementById('dingtalk-app-key').value = dingtalk.app_key || '';
+            document.getElementById('dingtalk-app-secret').value = dingtalk.app_secret || '';
+            document.getElementById('dingtalk-robot-code').value = dingtalk.robot_code || '';
+            document.getElementById('dingtalk-token').value = dingtalk.token || '';
+            document.getElementById('dingtalk-secret').value = dingtalk.secret || '';
+            document.getElementById('dingtalk-listen-host').value = dingtalk.listen_host || '0.0.0.0';
+            document.getElementById('dingtalk-listen-port').value = dingtalk.listen_port ?? 8082;
+            document.getElementById('dingtalk-callback-path').value = dingtalk.callback_path || '/dingtalk/callback';
+
+            refreshEnvBanner();
+        }
+
+        function collectDashboardConfig() {
+            ensureCurrentModelInList();
+            const currentModel = getCurrentModelPayload() || { provider: 'openrouter', id: '', label: '' };
+            return {
+                ai: {
+                    enabled: document.getElementById('ai-enabled').checked,
+                    provider: currentModel.provider || 'openrouter',
+                    model: currentModel.id || '',
+                    api_key: document.getElementById('config-apikey').value,
+                    http_referer: document.getElementById('config-http-referer').value,
+                    system_prompt: document.getElementById('config-prompt').value,
+                    temperature: Number(document.getElementById('config-temperature').value || 0.7),
+                    max_tokens: Number(document.getElementById('config-max-tokens').value || 1000),
+                    models: savedModels
+                },
+                feishu: {
+                    enabled: document.getElementById('feishu-enabled').checked,
+                    bot_name: document.getElementById('feishu-bot-name').value,
+                    app_id: document.getElementById('feishu-app-id').value,
+                    app_secret: document.getElementById('feishu-app-secret').value,
+                    verification_token: document.getElementById('feishu-verification-token').value,
+                    encrypt_key: document.getElementById('feishu-encrypt-key').value,
+                    listen_host: document.getElementById('feishu-listen-host').value,
+                    listen_port: Number(document.getElementById('feishu-listen-port').value || 8081),
+                    url_prefix: document.getElementById('feishu-url-prefix').value
+                },
+                qq: {
+                    enabled: document.getElementById('qq-enabled').checked,
+                    bot_qq: document.getElementById('qq-bot-qq').value,
+                    access_token: document.getElementById('qq-access-token').value,
+                    ws_host: document.getElementById('qq-ws-host').value,
+                    ws_port: Number(document.getElementById('qq-ws-port').value || 8080),
+                    go_cqhttp_path: document.getElementById('qq-go-cqhttp-path').value
+                },
+                dingtalk: {
+                    enabled: document.getElementById('dingtalk-enabled').checked,
+                    bot_name: document.getElementById('dingtalk-bot-name').value,
+                    client_id: document.getElementById('dingtalk-client-id').value,
+                    client_secret: document.getElementById('dingtalk-client-secret').value,
+                    app_key: document.getElementById('dingtalk-app-key').value,
+                    app_secret: document.getElementById('dingtalk-app-secret').value,
+                    robot_code: document.getElementById('dingtalk-robot-code').value,
+                    token: document.getElementById('dingtalk-token').value,
+                    secret: document.getElementById('dingtalk-secret').value,
+                    listen_host: document.getElementById('dingtalk-listen-host').value,
+                    listen_port: Number(document.getElementById('dingtalk-listen-port').value || 8082),
+                    callback_path: document.getElementById('dingtalk-callback-path').value
+                }
+            };
+        }
+
+        async function loadDashboardConfig() {
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/config'));
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const config = await res.json();
+                hydrateConfig(config);
+            } catch (e) {
+                console.error(e);
+                addSystemMessage('加载控制台配置失败：' + e.message);
+            }
+        }
+
+        async function saveDashboardConfig() {
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/config'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(collectDashboardConfig())
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+                hydrateConfig(data.config || collectDashboardConfig());
+                addSystemMessage('全部配置已保存。若修改了监听或平台密钥，请按需重启主进程。');
+                await refreshStatus();
+            } catch (e) {
+                addSystemMessage('保存配置失败：' + e.message);
+            }
+        }
+
+        async function refreshStatus() {
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/status'));
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                platformStatus = data;
+                renderStatusCards();
+            } catch (e) {
+                addSystemMessage('刷新状态失败：' + e.message);
+            }
+        }
+
+        function setRestartMainButtonState(disabled, text) {
+            const button = document.getElementById('restart-main-btn');
+            button.disabled = disabled;
+            button.textContent = text || '重启主进程';
+        }
+
+        async function restartMainProcess() {
+            if (isRestartingMain) return;
+            if (!confirm('确认要重启主机器人进程吗？')) return;
+            isRestartingMain = true;
+            setRestartMainButtonState(true, '重启中...');
+            addSystemMessage('正在请求重启主进程...');
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/restart'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target: 'main' })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    addSystemMessage(data.message || '主进程正在重启，请稍后刷新页面。');
+                } else {
+                    addSystemMessage('重启失败：' + (data.error || data.message || res.statusText));
+                }
+            } catch (e) {
+                addSystemMessage('重启请求已发出，连接可能已中断，请稍后手动刷新确认。');
+            } finally {
+                isRestartingMain = false;
+                setRestartMainButtonState(false, '重启主进程');
+            }
+        }
+
+        async function testPlatform(platform) {
+            addSystemMessage(`正在测试 ${platform} 配置...`);
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/test-platform'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ platform })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    addSystemMessage(`${platform} 测试成功：${data.message || 'OK'}`);
+                } else {
+                    addSystemMessage(`${platform} 测试失败：${data.error || data.message || res.statusText}`);
+                }
+            } catch (e) {
+                addSystemMessage(`${platform} 测试失败：${e.message}`);
+            }
+        }
+
+        async function testChatConfig() {
+            addSystemMessage('正在测试当前 AI 配置...');
+            try {
+                const res = await fetch(apiUrl('/api/dashboard/test-chat'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: '请用一句话说明你当前的身份。' })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    addAssistantMessage(data.reply || '测试成功。');
+                } else {
+                    addSystemMessage('AI 测试失败：' + (data.error || data.message || res.statusText));
+                }
+            } catch (e) {
+                addSystemMessage('AI 测试失败：' + e.message);
+            }
+        }
+
+        function addUserMessage(text) {
+            removeEmptyState();
+            const container = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'message user';
+            div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addAssistantMessage(text) {
+            removeEmptyState();
+            const container = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'message assistant';
+            div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addSystemMessage(text) {
+            removeEmptyState();
+            const container = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'message system';
+            div.textContent = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            removeEmptyState();
+            const container = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.id = 'typing-indicator';
+            div.className = 'message assistant';
+            div.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const el = document.getElementById('typing-indicator');
+            if (el) el.remove();
+        }
+
+        function removeEmptyState() {
+            const emptyState = document.querySelector('.empty-state');
+            if (emptyState) emptyState.remove();
+        }
+
+        async function sendMessage() {
+            if (isLoading) return;
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            isLoading = true;
+            addUserMessage(text);
+            input.value = '';
+            showTypingIndicator();
+            messages.push({ role: 'user', content: text });
+
+            try {
+                const res = await fetch(apiUrl('/api/chat'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages })
+                });
+                hideTypingIndicator();
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    addAssistantMessage(data.content || '');
+                    messages.push({ role: 'assistant', content: data.content || '' });
+                } else {
+                    addSystemMessage(`聊天失败：${data.content || data.error || res.statusText}`);
+                    messages.pop();
+                }
+            } catch (e) {
+                hideTypingIndicator();
+                addSystemMessage('网络错误：' + e.message);
+            }
+
+            isLoading = false;
+        }
+
+        function handleKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        document.addEventListener('input', (event) => {
+            if (event.target && ['config-provider', 'config-model', 'config-model-label'].includes(event.target.id)) {
+                updateActiveModelState();
+            }
+        });
+
+        window.onload = async () => {
+            await loadDashboardConfig();
+            await refreshStatus();
+            document.getElementById('message-input').focus();
+            setRole('assistant');
+        };
+    </script>
+</body>
+</html>

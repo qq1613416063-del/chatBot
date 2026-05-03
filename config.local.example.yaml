@@ -1,0 +1,111 @@
+# 复制为 config.local.yaml 后填写密钥，用于本机调试：
+#   copy config.local.example.yaml config.local.yaml
+#   python main.py -c config.local.yaml
+#
+# 勿将含真实密钥的 config.local.yaml 提交到 Git。
+
+app:
+  environment: development
+
+feishu:
+  app_id: 'cli_xxx'
+  app_secret: 'xxx'
+  bot_name: aibot
+  enabled: true
+  encrypt_key: ''
+  listen_host: 127.0.0.1
+  listen_port: 8081
+  # 若通过 Nginx 访问 https://域名/feishu/dashboard，则填 url_prefix: /feishu（与浏览器路径一致）
+  # url_prefix: ''
+  verification_token: ''
+
+ai:
+  enabled: true
+  provider: openrouter
+  http_referer: https://zj666.fun
+  api_key: 'sk-or-v1-xxx'
+  model: meta-llama/llama-3.3-70b-instruct:free
+  system_prompt: 你是一个有帮助的助手。
+  temperature: 0.7
+  max_tokens: 1000
+
+qq:
+  enabled: false
+  ws_host: 127.0.0.1
+  ws_port: 8080
+  bot_qq: '0'
+  access_token: ''
+  go_cqhttp_path: ./go-cqhttp
+
+# 钉钉企业内部应用机器人（预留 Dashboard 配置字段）
+dingtalk:
+  enabled: false
+  bot_name: dingtalk-bot
+  listen_host: 127.0.0.1
+  listen_port: 8082
+  callback_path: /dingtalk/callback
+  client_id: ''
+  client_secret: ''
+  app_key: ''
+  app_secret: ''
+  token: ''
+  secret: ''
+  robot_code: ''
+
+github:
+  allowed_domains:
+    - github.com
+    - gitlab.com
+  default_branch: main
+  timeout: 300
+
+server:
+  base_dir: ./data/projects
+  domain_suffix: example.com
+  logs_dir: ./logs
+  max_projects: 100
+  port_start: 3001
+  scripts_dir: ./scripts
+
+pm2:
+  apps_dir: ./data/projects
+  max_restarts: 10
+  memory_limit: 512M
+
+nginx:
+  config_dir: ./data/nginx
+  reload_cmd: echo skip
+  template_dir: ./data/templates
+
+security:
+  allowed_actions:
+    - deploy_project
+    - update_project
+    - restart_project
+    - status_project
+    - delete_project
+  forbidden_patterns:
+    - ^rm -rf /$
+    - '^sudo '
+    - ^shutdown
+    - ^reboot
+    - '^dd '
+    - ^mkfs
+  max_confirm_wait_seconds: 300
+  project_name_pattern: ^[a-zA-Z0-9][a-zA-Z0-9-_]{0,30}[a-zA-Z0-9]$|^[a-zA-Z0-9]$
+
+risk_levels:
+  high:
+    - delete_project
+  low:
+    - status_project
+  medium:
+    - deploy_project
+    - update_project
+    - restart_project
+
+logging:
+  level: INFO
+  file: ./logs/bot.log
+  max_size: 10M
+  backup_count: 5
